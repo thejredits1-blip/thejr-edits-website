@@ -15,8 +15,8 @@ const fallbackProjects = [
   {
     title: "Hayfa Tech",
     client_name: "Hayfa Tech",
-    type: "Social Media & Campaign Design",
-    category: "Social Media",
+    type: "Social Media Design",
+    category: "Posts",
     note: "A bold digital presence for a tech and accessories brand.",
     accent: "pink",
     initials: "HT"
@@ -34,7 +34,7 @@ const fallbackProjects = [
     title: "Glaze Cakes n Sweets",
     client_name: "Glaze Cakes n Sweets",
     type: "Content Direction",
-    category: "Content",
+    category: "Posts",
     note: "Product-led storytelling for a sweets and pastry brand.",
     accent: "cream",
     initials: "G"
@@ -43,7 +43,7 @@ const fallbackProjects = [
     title: "Beyoutiful by Hanadii",
     client_name: "Beyoutiful by Hanadii",
     type: "Social Media Design",
-    category: "Social Media",
+    category: "Posts",
     note: "A refined visual language for a beauty and wellness brand.",
     accent: "pink",
     initials: "BH"
@@ -91,7 +91,10 @@ const services = [
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [projects, setProjects] = useState(fallbackProjects);
+
+  // Filter states
   const [activeClient, setActiveClient] = useState("All");
+  const [activeCategory, setActiveCategory] = useState("All");
 
   const [form, setForm] = useState({
     name: "",
@@ -108,9 +111,20 @@ function App() {
     ...new Set(projects.map(p => p.client_name).filter(Boolean))
   ];
 
-  const filteredProjects = activeClient === "All"
-    ? projects
-    : projects.filter(p => p.client_name === activeClient);
+  // Category filters
+  const categories = ["All", "Posts", "Stories", "Campaigns"];
+
+  // Apply both filters together
+  const filteredProjects = projects.filter(p => {
+    const matchesClient =
+      activeClient === "All" || p.client_name === activeClient;
+
+    const matchesCategory =
+      activeCategory === "All" ||
+      p.category?.toLowerCase() === activeCategory.toLowerCase();
+
+    return matchesClient && matchesCategory;
+  });
 
   // Load projects from Supabase
   useEffect(() => {
@@ -308,7 +322,7 @@ function App() {
             </p>
           </div>
 
-          {/* CLIENT FILTER BUTTONS */}
+          {/* CLIENT FILTERS */}
           <div className="client-filters" aria-label="Filter projects by client">
             {clients.map(client => (
               <button
@@ -326,52 +340,76 @@ function App() {
             ))}
           </div>
 
+          {/* CATEGORY FILTERS */}
+          <div className="category-filters" aria-label="Filter projects by category">
+            {categories.map(category => (
+              <button
+                key={category}
+                type="button"
+                className={
+                  activeCategory === category
+                    ? "filter-button active"
+                    : "filter-button"
+                }
+                onClick={() => setActiveCategory(category)}
+              >
+                {category === "All" ? "ALL CATEGORIES" : category.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
           {/* FILTERED PROJECTS */}
           <div className="project-grid">
-            {filteredProjects.map((p, i) => (
-              <article
-                className={`project-card ${p.accent || "blue"}`}
-                key={p.id || p.title}
-              >
-                <div className="project-visual">
-                  {p.cover_url ? (
-                    <img src={p.cover_url} alt={p.title} />
-                  ) : (
-                    <div className="project-placeholder">
-                      <span className="project-index">
-                        PROJECT / 0{i + 1}
-                      </span>
+            {filteredProjects.length > 0 ? (
+              filteredProjects.map((p, i) => (
+                <article
+                  className={`project-card ${p.accent || "blue"}`}
+                  key={p.id || `${p.client_name}-${p.title}-${i}`}
+                >
+                  <div className="project-visual">
+                    {p.cover_url ? (
+                      <img src={p.cover_url} alt={p.title} />
+                    ) : (
+                      <div className="project-placeholder">
+                        <span className="project-index">
+                          PROJECT / 0{i + 1}
+                        </span>
 
-                      <strong>
-                        {p.initials ||
-                          p.title.split(" ").map(w => w[0]).join("").slice(0, 3)}
-                      </strong>
+                        <strong>
+                          {p.initials ||
+                            p.title.split(" ").map(w => w[0]).join("").slice(0, 3)}
+                        </strong>
 
-                      <span className="placeholder-caption">
-                        {p.category || "CREATIVE PROJECT"}
-                      </span>
-                    </div>
-                  )}
+                        <span className="placeholder-caption">
+                          {p.category || "CREATIVE PROJECT"}
+                        </span>
+                      </div>
+                    )}
 
-                  <span className="project-arrow">
-                    <ArrowUpRight size={20} />
-                  </span>
-                </div>
-
-                <div className="project-meta">
-                  <div>
-                    <h3>{p.title}</h3>
-                    <p>{p.type || p.category}</p>
+                    <span className="project-arrow">
+                      <ArrowUpRight size={20} />
+                    </span>
                   </div>
 
-                  <span>0{i + 1}</span>
-                </div>
+                  <div className="project-meta">
+                    <div>
+                      <h3>{p.title}</h3>
+                      <p>{p.type || p.category}</p>
+                    </div>
 
-                {p.note && (
-                  <p className="project-note">{p.note}</p>
-                )}
-              </article>
-            ))}
+                    <span>0{i + 1}</span>
+                  </div>
+
+                  {p.note && (
+                    <p className="project-note">{p.note}</p>
+                  )}
+                </article>
+              ))
+            ) : (
+              <p className="no-projects">
+                No projects found in this category yet.
+              </p>
+            )}
           </div>
 
           <p className="work-footnote">
