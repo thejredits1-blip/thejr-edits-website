@@ -106,52 +106,71 @@ function App() {
   const [status, setStatus] = useState("idle");
 
   // Client filters
-  const clients = [
-    "All",
-    ...new Set(projects.map(p => p.client_name).filter(Boolean))
-  ];
+ // Get unique client names
+const clients = [
+  "All",
+  ...Array.from(
+    new Map(
+      projects
+        .map(p => p.client_name?.trim())
+        .filter(Boolean)
+        .map(name => [name.toLowerCase(), name])
+    ).values()
+  )
+];
 
-  // Category filters
-  const categories = ["All", "Posts", "Stories", "Campaigns"];
+// Category filters
+const categories = ["All", "Posts", "Stories", "Campaigns"];
 
-  // Apply both filters together
-  const filteredProjects = projects.filter(p => {
-    const matchesClient =
-      activeClient === "All" || p.client_name === activeClient;
+// Normalize category names
+const normalizeCategory = (category) => {
+  const value = category?.trim().toLowerCase();
 
-    const matchesCategory =
-      activeCategory === "All" ||
-      p.category?.toLowerCase() === activeCategory.toLowerCase();
+  if (value === "post" || value === "posts") return "Posts";
+  if (value === "story" || value === "stories") return "Stories";
+  if (value === "campaign" || value === "campaigns") return "Campaigns";
 
-    return matchesClient && matchesCategory;
-  });
+  return value;
+};
 
-  // Load projects from Supabase
-  useEffect(() => {
-    if (!supabase) return;
+// Apply both filters together
+const filteredProjects = projects.filter(p => {
+  const matchesClient =
+    activeClient === "All" ||
+    p.client_name?.trim().toLowerCase() === activeClient.toLowerCase();
 
-    supabase
-      .from("projects")
-      .select("id,title,type,category,description,cover_url,accent,initials,client_name")
-      .eq("published", true)
-      .order("sort_order", { ascending: true })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error("Error loading projects:", error);
-          return;
-        }
+  const matchesCategory =
+    activeCategory === "All" ||
+    normalizeCategory(p.category) === activeCategory;
 
-        if (data?.length) {
-          setProjects(
-            data.map(p => ({
-              ...p,
-              note: p.description
-            }))
-          );
-        }
-      });
-  }, []);
+  return matchesClient && matchesCategory;
+});
 
+// Load projects from Supabase
+useEffect(() => {
+  if (!supabase) return;
+
+  supabase
+    .from("projects")
+    .select("id,title,type,category,description,cover_url,accent,initials,client_name")
+    .eq("published", true)
+    .order("sort_order", { ascending: true })
+    .then(({ data, error }) => {
+      if (error) {
+        console.error("Error loading projects:", error);
+        return;
+      }
+
+      if (data?.length) {
+        setProjects(
+          data.map(p => ({
+            ...p,
+            note: p.description
+          }))
+        );
+      }
+    });
+}, []);
   const closeMenu = () => setMenuOpen(false);
 
   const update = (e) => {
